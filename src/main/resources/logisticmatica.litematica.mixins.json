@@ -1,14 +1,15 @@
 {
 	"required": false,
 	"minVersion": "0.8",
-	"package": "com.skyraax.logisticmatica.mixin.litematica",
+	"package": "com.logisticmatica.mixin.litematica",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"MixinGuiMainMenu",
 		"MixinMaterialListUtils",
 		"MixinLitematicaBlockStateContainer",
 		"MixinSchematicPlacement",
-		"MixinSchematicHolder"
+		"MixinSchematicHolder",
+		"MixinMalilibGuiBase"
 	],
 	"injectors": {
 		"defaultRequire": 1

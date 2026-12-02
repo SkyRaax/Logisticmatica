@@ -17,13 +17,13 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"com.skyraax.logisticmatica.Logisticmatica"
+			"com.logisticmatica.Logisticmatica"
 		],
 		"client": [
-			"com.skyraax.logisticmatica.client.LogisticmaticaClient"
+			"com.logisticmatica.client.LogisticmaticaClient"
 		],
 		"modmenu": [
-			"com.skyraax.logisticmatica.client.LogisticmaticaModMenu"
+			"com.logisticmatica.client.LogisticmaticaModMenu"
 		]
 	},
 	"mixins": [
@@ -32,17 +32,17 @@
 	],
 	"accessWidener": "logisticmatica.accesswidener",
 	"depends": {
-		"fabricloader": ">=0.19.3",
-		"minecraft": ">=26.2 <26.3",
+		"fabricloader": ">=0.20.1",
+		"minecraft": ">=26.3 <26.4",
 		"java": ">=25",
 		"fabric-networking-api-v1": ">=6.3.3"
 	},
 	"suggests": {
-		"malilib": ">=0.29.0- <0.30.0-",
-		"litematica": ">=0.28.0- <0.29.0-"
+		"malilib": ">=0.30.0- <0.31.0-",
+		"litematica": ">=0.29.0- <0.30.0-"
 	},
 	"breaks": {
-		"malilib": "<0.29.0-",
-		"litematica": "<0.28.0-"
+		"malilib": "<0.30.0-",
+		"litematica": "<0.29.0-"
 	}
 }

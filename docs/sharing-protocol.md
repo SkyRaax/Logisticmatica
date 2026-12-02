@@ -1,4 +1,4 @@
-# Logisticmatica sharing protocol v7
+# Logisticmatica sharing protocol v8
 
 Logisticmatica uses a server-authoritative Fabric play protocol. The server owns project membership,
 permissions, placement transforms, schematic versions, substitutions and tracked-container state.
@@ -45,6 +45,7 @@ Client to server actions:
 - `TOGGLE_CONTAINER`, `REFRESH_CONTAINER`, `REMOVE_CONTAINER`
 - `LIST_PLAYERS`, `SET_PUBLIC_ACCESS`, `REQUEST_ACCESS`, `RESPOND_ACCESS`
 - `SUBSCRIBE_PROJECT`, `UNSUBSCRIBE_PROJECT`, `SET_PROJECT_STATUS`
+- `GET_ACTIVITY`, `SET_ASSIGNMENT`, `REMOVE_ASSIGNMENT`, `REPORT_PROGRESS`, `MARK_AREA` (v8)
 
 Server to client events:
 
@@ -52,6 +53,7 @@ Server to client events:
 - `PLAYERS`
 - translated `NOTICE` and `ERROR` responses with bounded formatting arguments
 - `CONTAINER_SNAPSHOT`, `CONTAINERS_CHANGED`
+- `ACTIVITY` (log and contributions on request), `ACTIVITY_EVENT` (one new log line, v8)
 
 Project updates carry a monotonically increasing revision. Mutations that could overwrite another
 editor's placement or schematic state include the expected revision; stale writes are rejected and
@@ -76,6 +78,7 @@ Permissions are independent bit flags on each project:
 | `MANAGE_PERMISSIONS` | Edit or remove non-owner members |
 | `DELETE` | Permanently delete the project |
 | `UPDATE_STATUS` | Change the visible project workflow status |
+| `MANAGE_ASSIGNMENTS` | Create, edit and remove delivery assignments (v8) |
 
 Viewer, Supplier, Editor and Manager are user-facing convenience presets; the internal `BUILDER`
 mask remains stable for wire and stored-data compatibility. These permissions control Logisticmatica
@@ -90,17 +93,21 @@ substitutions, non-owner member list or container contents.
 |---|---|
 | Viewer | `VIEW` |
 | Supplier | Viewer + `MANAGE_CONTAINERS` |
-| Editor | Supplier + `MOVE`, `UPDATE_SCHEMATIC`, `SUBSTITUTE`, `UPDATE_STATUS` |
+| Editor | Supplier + `MOVE`, `UPDATE_SCHEMATIC`, `SUBSTITUTE`, `UPDATE_STATUS`, `MANAGE_ASSIGNMENTS` |
 | Manager | Editor + `INVITE`, `MANAGE_PERMISSIONS` |
 | Owner | Every capability including `DELETE` |
 
 The access-request screen presents these four member presets as an ordered lowest-to-highest scale,
 shows the selected preset's cumulative capabilities, and names the requested role before submission.
 
-Every project appears in the server directory and has one public-access policy:
+`MANAGE_PERMISSIONS` and `DELETE` are owner-only grants: only the owner or a server admin may give
+them, and a manager cannot change or remove a member who holds either of them.
+
+Every project has one public-access policy:
 
 | Public mode | Anonymous project permissions |
 |---|---|
+| Hidden (v8) | None; the project is not listed for non-members and its location is not sent |
 | Request only | Metadata only; a player may request a role |
 | Public Viewer | Viewer |
 | Public Supplier | Supplier |
@@ -242,11 +249,42 @@ counts; active subscriptions; dirty-queue size, coalescing and drops; dirty/fall
 timings; pending snapshots/deltas/actions; emitted sync packets; oldest pending-snapshot and container
 transition age; and the asynchronous persistence writer state.
 
+## Activity, assignments and progress (v8)
+
+The server keeps a bounded activity log per project (newest 100 entries) with the actor, a stable
+`ActivityType` name and up to 8 short arguments, so clients translate every line in their own
+language. Inventory changes in tracked containers are credited to the player who has that container
+open; consecutive changes by the same player within 60 seconds merge into one line, and changes that
+cancel each other out remove the line. Per-player contribution totals (deposited and taken) are kept
+for up to 256 players.
+
+Delivery assignments (at most 64 per project) name an item, an amount and an accepted member. Items
+that member puts into a tracked container count towards the assignment automatically; a completed
+assignment produces its own log line. The nil UUID in `REMOVE_ASSIGNMENT` clears every completed
+assignment.
+
+Clients with the project focused report build and collection progress in per mille
+(`REPORT_PROGRESS`); the server stores the latest value with its time and shows it to every member.
+`MARK_AREA` marks up to 512 container positions within 64 blocks of the player in one request.
+
+New persisted sections (`assignments`, `contributions`, `activity`, progress fields) are optional on
+load: a damaged entry in them is skipped on its own and never costs the project.
+
+## Store safety (v8)
+
+`projects.json` is written atomically off the server thread. On every successful start the file is
+copied to `projects.json.bak1` (older copies shift up to `storeBackups`, default 3), and again every
+`backupIntervalHours`. When the live file cannot be read it is kept as `projects.json.corrupt-*` and
+the newest readable backup is loaded instead. When no backup is readable, the server starts empty and
+blocks schematic-file cleanup until an admin runs `/logisticmatica cleanup`, so no data is deleted on
+the basis of a damaged store. `/logisticmatica backup list` and `/logisticmatica backup restore <n>`
+manage backups; a restore first saves the current state as `projects.json.before-restore-*`.
+
 ## Client notifications and persistence
 
 Project detail screens expose per-project notification categories for placement transforms,
-schematic replacements, substitutions, workflow status, container marks, live container contents
-and access changes. Container-content messages are disabled by default because the material list
+schematic replacements, substitutions, workflow status, container marks, live container contents,
+access changes and delivery assignments. Container-content messages are disabled by default because the material list
 already updates live; if enabled, each message names the exact net added and removed items.
 Preferences are local to each client and server UUID. Server updates are compared with the previous
 authoritative view and shown as concrete translated activity messages; internal scheduler wording is
