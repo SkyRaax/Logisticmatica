@@ -35,8 +35,9 @@ over.
 - The project overview is ordered by what you do: status, then Select or Download & Select, then
   Notifications..., then a "Placement and files" row (Placement Settings..., Re-download, Save as
   File, Replace Schematic...). Buttons you cannot use are hidden instead of explained.
-- The material list has a column header ("Material", "have / still needed" or "have / total"), a hover text on every
-  button, and is titled "Materials - <name>". Block Swaps moved to the tab row only.
+- The material list has a column header ("Material", "have / still needed" or "have / total"), a
+  hover text on every button, and is titled "Materials - <name>". Block Swaps moved to the tab row
+  only.
 - Clearer button names: "HUD: On/Off", "Sort & Filter...", "Copy Missing", "Invite a Player...",
   "Open Container List", "Hide/Show All Outlines & Labels".
 - The delivery editor shows "Type an item ID or pick one below" while the item field is empty.
